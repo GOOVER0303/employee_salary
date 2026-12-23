@@ -1,4 +1,7 @@
 /*
+ * 员工工资管理系统（C++ 版）
+ * 程序设计基础实验二
+ *
  * 功能：
  *   1. 增加员工信息（打开文件，追加新员工）
  *   2. 修改员工信息（读入全部记录，修改后重新写入 txt 文件）
@@ -7,9 +10,9 @@
  *   5. 按实发工资从多到少显示全部员工（实发工资 = 应发工资 - 扣款合计）
  *   6. 退出系统
  *
- * 编译：g++ -std=c++11 -Wall -o employee_salary 
-ifstream in(fileName).cpp
- * 数据文件：employee.txt（与可执行文件放在同一目录）
+ * 编译：g++ -std=c++11 -Wall -o employee_salary employee_salary.cpp
+ * 运行：employee_salary.exe [数据文件]，省略时默认 employee.txt
+ * 数据文件：每行一条记录，字段依次为工号、姓名、部门、应发工资、扣款合计
  */
 
 #include <iostream>
@@ -22,7 +25,8 @@ ifstream in(fileName).cpp
 using namespace std;
 
 const int  MAX_EMP = 100;                  /* 员工人数上限 */
-const char *DATA_FILE = "employee.txt";    /* 员工信息文件 */
+const char *DEFAULT_FILE = "employee.txt"; /* 默认数据文件 */
+string      dataFile = DEFAULT_FILE;      /* 实际使用的数据文件，可由命令行参数指定 */
 
 /* 员工记录结构体 */
 struct employee {
@@ -138,7 +142,7 @@ void printOne(const employee &e)
  *------------------------------------------------------------*/
 
 /* 把文件中的全部记录读入数组，返回读到的记录条数 */
-int loadFromFile(employee emp[], const char *fileName)
+int loadFromFile(employee emp[], const string &fileName)
 {
     ifstream in(fileName);
     string   id, name, dept;
@@ -146,6 +150,7 @@ int loadFromFile(employee emp[], const char *fileName)
     int      n = 0;
 
     if (!in) {
+        cout << "提示：数据文件 " << fileName << " 不存在，本次按空表处理。" << endl;
         return 0;
     }
     while (n < MAX_EMP && (in >> id >> name >> dept >> pay >> deduct)) {
@@ -159,11 +164,12 @@ int loadFromFile(employee emp[], const char *fileName)
         emp[n].totaldeduction = deduct;
         n++;
     }
+    cout << "已从数据文件 " << fileName << " 读入 " << n << " 条记录。" << endl;
     return n;
 }
 
 /* 把数组中的 n 条记录整体写回文件，成功返回 true */
-bool saveToFile(const employee emp[], int n, const char *fileName)
+bool saveToFile(const employee emp[], int n, const string &fileName)
 {
     ofstream out(fileName, ios::trunc);
 
@@ -175,11 +181,13 @@ bool saveToFile(const employee emp[], int n, const char *fileName)
         out << emp[i].id << ' ' << emp[i].name << ' ' << emp[i].department
             << ' ' << emp[i].TotalPay << ' ' << emp[i].totaldeduction << '\n';
     }
+    out.close();
+    cout << "已将 " << n << " 条记录写回数据文件 " << fileName << "。" << endl;
     return true;
 }
 
 /* 判断文件是否以换行符结尾，以便追加记录时不会与最后一行粘连 */
-bool endsWithNewline(const char *fileName)
+bool endsWithNewline(const string &fileName)
 {
     ifstream in(fileName, ios::binary);
     char     last;
@@ -216,7 +224,7 @@ void addEmployee()
     employee one;
     int      n;
 
-    n = loadFromFile(emp, DATA_FILE);
+    n = loadFromFile(emp, dataFile);
     if (n >= MAX_EMP) {
         cout << "员工人数已达上限 " << MAX_EMP << " 人，无法继续添加。" << endl;
         return;
@@ -243,17 +251,19 @@ void addEmployee()
     one.TotalPay = readInt("请输入应发工资：", 0);
     one.totaldeduction = readInt("请输入扣款合计：", 0);
 
-    ofstream out(DATA_FILE, ios::app);
+    ofstream out(dataFile, ios::app);
     if (!out) {
-        cout << "错误：无法打开数据文件 " << DATA_FILE << "。" << endl;
+        cout << "错误：无法打开数据文件 " << dataFile << "。" << endl;
         return;
     }
-    if (!endsWithNewline(DATA_FILE)) {
+    if (!endsWithNewline(dataFile)) {
         out << '\n';
     }
     out << one.id << ' ' << one.name << ' ' << one.department
         << ' ' << one.TotalPay << ' ' << one.totaldeduction << '\n';
+    out.close();
 
+    cout << "新记录已追加写入数据文件 " << dataFile << "。" << endl;
     cout << "添加成功，当前员工总数为 " << n + 1 << " 人。" << endl;
     printOne(one);
 }
@@ -267,7 +277,7 @@ void modifyEmployee()
     char     buf[128];
     int      n, index;
 
-    n = loadFromFile(emp, DATA_FILE);
+    n = loadFromFile(emp, dataFile);
     if (n == 0) {
         cout << "数据文件中没有员工记录。" << endl;
         return;
@@ -302,7 +312,7 @@ void modifyEmployee()
     emp[index].TotalPay = readInt("应发工资：", emp[index].TotalPay);
     emp[index].totaldeduction = readInt("扣款合计：", emp[index].totaldeduction);
 
-    if (saveToFile(emp, n, DATA_FILE)) {
+    if (saveToFile(emp, n, dataFile)) {
         cout << "修改成功，修改后的记录如下：" << endl;
         printOne(emp[index]);
     }
@@ -317,7 +327,7 @@ void deptAverage()
     char     dept[32];
     int      n, count = 0, sum = 0;
 
-    n = loadFromFile(emp, DATA_FILE);
+    n = loadFromFile(emp, dataFile);
     if (n == 0) {
         cout << "数据文件中没有员工记录。" << endl;
         return;
@@ -358,7 +368,7 @@ void searchById()
     char     id[32];
     int      n, index;
 
-    n = loadFromFile(emp, DATA_FILE);
+    n = loadFromFile(emp, dataFile);
     if (n == 0) {
         cout << "数据文件中没有员工记录。" << endl;
         return;
@@ -385,7 +395,7 @@ void sortByNetPay()
     employee tmp;
     int      n, i, j, maxIndex;
 
-    n = loadFromFile(emp, DATA_FILE);
+    n = loadFromFile(emp, dataFile);
     if (n == 0) {
         cout << "数据文件中没有员工记录。" << endl;
         return;
@@ -447,10 +457,15 @@ void printMenu()
     cout << "请选择功能（0-5）：";
 }
 
-int main()
+int main(int argc, char *argv[])
 {
     string choice;
     bool   running = true;
+
+    if (argc > 1) {
+        dataFile = argv[1];
+    }
+    cout << "数据文件：" << dataFile << "（启动时可用命令行参数指定其它文件）" << endl;
 
     while (running) {
         printMenu();

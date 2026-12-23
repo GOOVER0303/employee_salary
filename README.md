@@ -6,10 +6,24 @@
 
 ```bash
 g++ -std=c++11 -Wall -Wextra -o employee_salary employee_salary.cpp
-./employee_salary
+./employee_salary                  # 默认读取 employee.txt
+./employee_salary mydata.txt       # 指定其它数据文件
 ```
 
 Windows 控制台下中文若显示为乱码，先执行 `chcp 65001` 切换代码页，或改用 `g++ -fexec-charset=GBK` 编译。
+
+## 数据文件的读取与修改
+
+程序的数据来源是一个文本文件，文件名保存在全局变量 `dataFile` 中，默认 `employee.txt`，启动时若带命令行参数则改用该路径。
+
+| 环节 | 所用函数 | 文件打开方式 | 屏幕提示 |
+| --- | --- | --- | --- |
+| 读入 | `loadFromFile()` | `ifstream`，`>>` 逐字段读 | `已从数据文件 xxx 读入 N 条记录。` |
+| 增加 | `addEmployee()` | `ofstream` + `ios::app` 追加 | `新记录已追加写入数据文件 xxx。` |
+| 修改 | `modifyEmployee()` → `saveToFile()` | `ofstream` + `ios::trunc` 整体重写 | `已将 N 条记录写回数据文件 xxx。` |
+| 查找 / 统计 / 排序 | `searchById()`、`deptAverage()`、`sortByNetPay()` | `ifstream` 只读 | 读入条数提示 |
+
+追加前用 `endsWithNewline()` 检查文件末尾是否有换行符，没有则先补一个，避免新记录与最后一条粘连。
 
 ## 功能
 
